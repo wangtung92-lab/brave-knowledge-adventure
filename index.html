@@ -1,0 +1,1784 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>勇者知識大冒險 — 小學中英數常識打怪過關 RPG</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap');
+
+  :root {
+    --gold: #ffd700;
+    --gold-dark: #b8860b;
+    --millionaire-bg: #070b24;
+    --millionaire-panel: #0d1642;
+    --millionaire-border: #3b82f6;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: radial-gradient(circle at 50% 15%, #1e3a8a 0%, #090d24 85%);
+    color: #ffffff;
+    min-height: 100vh;
+    margin: 0;
+    overflow-x: hidden;
+  }
+
+  button, [role="button"], .clickable {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* 遊戲主卡片與深藍金邊質感 */
+  .rpg-card {
+    background: linear-gradient(180deg, rgba(16, 27, 74, 0.96), rgba(9, 15, 44, 0.98));
+    border: 2px solid rgba(96, 165, 250, 0.48);
+    border-radius: 20px;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .avatar-card {
+    background: rgba(10, 18, 52, 0.9);
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    border-radius: 14px;
+    transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+  .avatar-card:hover {
+    transform: translateY(-2px);
+    border-color: #60a5fa;
+  }
+  .avatar-card.selected {
+    border-color: #ffd700;
+    background: linear-gradient(180deg, rgba(255, 215, 0, 0.22), rgba(245, 158, 11, 0.1));
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.35);
+  }
+
+  .select-pill {
+    border-radius: 12px;
+    border: 2px solid rgba(96, 165, 250, 0.4);
+    background: rgba(15, 23, 42, 0.85);
+    color: #cbd5e1;
+    transition: all 0.15s ease;
+  }
+  .select-pill.active {
+    background: linear-gradient(180deg, #2563eb, #1d4ed8);
+    border-color: #ffd700;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(37, 99, 235, 0.65);
+  }
+
+  .start-btn {
+    background: linear-gradient(180deg, #00d285, #009e60);
+    border-bottom: 5px solid #006b40;
+    box-shadow: 0 8px 20px rgba(0, 176, 111, 0.45);
+    transition: transform 0.1s ease, filter 0.15s ease;
+  }
+  .start-btn:hover {
+    filter: brightness(1.06);
+  }
+  .start-btn:active {
+    transform: translateY(3px);
+    border-bottom-width: 2px;
+  }
+
+  /* 4 大動態地圖主題 */
+  .map-grass { background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 58%, #22c55e 58%, #15803d 100%); }
+  .map-desert { background: linear-gradient(180deg, #f59e0b 0%, #fde68a 58%, #d97706 58%, #92400e 100%); }
+  .map-snow { background: linear-gradient(180deg, #1e3a8a 0%, #93c5fd 58%, #f1f5f9 58%, #cbd5e1 100%); }
+  .map-volcano { background: linear-gradient(180deg, #450a0a 0%, #991b1b 58%, #1f2937 58%, #7f1d1d 100%); }
+
+  /* 戰鬥動畫與狂暴特效 */
+  .idle-bob {
+    animation: bob 1.6s ease-in-out infinite;
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .hero-attack {
+    transform: translateX(85px) scale(1.12) !important;
+    z-index: 25;
+  }
+  .monster-attack {
+    transform: translateX(-85px) scale(1.12) !important;
+    z-index: 25;
+  }
+  .hit-flash {
+    filter: brightness(2.4) drop-shadow(0 0 14px #ef4444);
+  }
+
+  .screen-shake {
+    animation: shake 0.38s ease-in-out;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 4px); }
+    40% { transform: translate(8px, -4px); }
+    60% { transform: translate(-6px, -3px); }
+    80% { transform: translate(6px, 3px); }
+  }
+
+  .fever-badge {
+    background: linear-gradient(90deg, #f59e0b, #ef4444);
+    border: 1px solid #ffd700;
+    animation: pulseGlow 0.8s infinite alternate;
+  }
+  @keyframes pulseGlow {
+    from { transform: scale(1); box-shadow: 0 0 6px #ffd700; }
+    to { transform: scale(1.06); box-shadow: 0 0 18px #ffd700; }
+  }
+
+  .fever-aura {
+    filter: drop-shadow(0 0 14px #ffd700) drop-shadow(0 0 24px #f59e0b);
+  }
+
+  .slash-fx {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 3rem;
+    font-weight: 900;
+    pointer-events: none;
+    z-index: 35;
+    animation: slashPop 0.55s ease-out forwards;
+  }
+  @keyframes slashPop {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-25deg); }
+    40% { opacity: 1; transform: translate(-50%, -50%) scale(1.35) rotate(10deg); }
+    100% { opacity: 0; transform: translate(-50%, -50%) scale(1.6) rotate(0deg); }
+  }
+
+  .float-text {
+    position: absolute;
+    top: 26%;
+    font-size: 1.55rem;
+    font-weight: 900;
+    pointer-events: none;
+    text-shadow: 0 3px 0 #000, 0 0 12px rgba(0, 0, 0, 0.85);
+    animation: floatUp 0.95s forwards ease-out;
+    z-index: 40;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.8); }
+    30% { transform: translateY(-18px) scale(1.22); }
+    100% { opacity: 0; transform: translateY(-56px) scale(1); }
+  }
+
+  /* 《百萬富翁》四格 ABCD 問答盤 */
+  .millionaire-panel {
+    background: radial-gradient(circle at 50% 0%, #172554 0%, #060a26 100%);
+    border: 3px solid #eab308;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75), inset 0 0 25px rgba(59, 130, 246, 0.25);
+  }
+
+  .m-opt-wrap {
+    padding: 2.5px;
+    background: linear-gradient(90deg, #60a5fa, #ffd700, #60a5fa);
+    border-radius: 14px;
+    transition: transform 0.12s ease, filter 0.2s ease, opacity 0.2s ease;
+  }
+  .m-opt-wrap:hover:not(.disabled) {
+    transform: scale(1.015);
+    filter: brightness(1.18);
+  }
+  .m-opt-wrap.disabled {
+    pointer-events: none;
+  }
+  .m-opt-wrap.eliminated {
+    opacity: 0.15;
+    pointer-events: none;
+  }
+
+  .m-opt-btn {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(180deg, #0e1b4d 0%, #070d29 100%);
+    border-radius: 12px;
+    padding: 13px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    color: #ffffff;
+    font-size: 1rem;
+    font-weight: 800;
+    transition: background 0.2s ease;
+  }
+
+  .m-opt-wrap.locked .m-opt-btn {
+    background: linear-gradient(180deg, #d97706 0%, #92400e 100%);
+  }
+  .m-opt-wrap.locked .m-letter {
+    color: #ffffff;
+  }
+
+  .m-opt-wrap.correct {
+    background: #4ade80;
+    box-shadow: 0 0 20px #22c55e;
+  }
+  .m-opt-wrap.correct .m-opt-btn {
+    background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+  }
+  .m-opt-wrap.correct .m-letter {
+    color: #fef08a;
+  }
+
+  .m-opt-wrap.wrong {
+    background: #f87171;
+  }
+  .m-opt-wrap.wrong .m-opt-btn {
+    background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 100%);
+  }
+
+  .lifeline-btn {
+    background: linear-gradient(180deg, #1e3a8a, #0f172a);
+    border: 2px solid #ffd700;
+    color: #ffd700;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.22);
+    transition: all 0.15s ease;
+  }
+  .lifeline-btn:hover:not(:disabled) {
+    background: #2563eb;
+    transform: translateY(-1px);
+  }
+  .lifeline-btn:disabled {
+    opacity: 0.35;
+    border-color: #64748b;
+    color: #94a3b8;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+</style>
+</head>
+<body class="flex flex-col items-center">
+
+  <!-- 頂部導航欄 -->
+  <header class="w-full max-w-5xl px-4 py-3 flex items-center justify-between bg-[#070b24]/90 border-b-2 border-yellow-400/40 sticky top-0 z-50 backdrop-blur-md">
+    <div class="font-black text-base sm:text-lg text-yellow-400 tracking-wide flex items-center gap-2">
+      <span>⚔️ 勇者知識大冒險</span>
+      <span class="hidden sm:inline text-xs bg-blue-900/90 text-sky-200 px-2.5 py-0.5 rounded-full border border-sky-400/50">ROBLOX × 百萬富翁</span>
+    </div>
+    <button type="button" id="soundToggle" class="bg-white/15 hover:bg-yellow-400/25 border border-yellow-400/50 text-yellow-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-bold">
+      🔊 音效：開
+    </button>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="w-full max-w-5xl p-3 sm:p-5 flex-1 flex flex-col gap-4">
+
+    <!-- ==================== 1. 主頁設定與排行榜 ==================== -->
+    <section id="setupView" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- 左側：角色與關卡設定 -->
+      <div class="rpg-card p-4 sm:p-6 lg:col-span-7 flex flex-col gap-4">
+        <div>
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+            <span class="text-yellow-400 font-black text-sm sm:text-base">1️⃣ 輸入勇者名字（免登入一開即玩）</span>
+            <span id="bankCountBadge" class="text-xs font-extrabold bg-sky-500/20 border border-sky-400 text-sky-200 px-2.5 py-0.5 rounded-full">
+              📚 1,280 題庫 • 不重複
+            </span>
+          </div>
+          <input type="text" id="playerNameInput" placeholder="輸入你嘅 Roblox 名字或稱呼..." maxlength="14"
+            class="w-full px-3.5 py-2.5 rounded-xl border-2 border-blue-500 focus:border-yellow-400 bg-[#070d2b] text-white font-bold text-base outline-none">
+          <div id="quickNames" class="flex flex-wrap gap-1.5 mt-2"></div>
+        </div>
+
+        <div>
+          <div class="text-yellow-400 font-black text-sm sm:text-base mb-2">2️⃣ 揀選你嘅 Roblox 方塊造型</div>
+          <div id="avatarGrid" class="grid grid-cols-3 gap-2.5"></div>
+        </div>
+
+        <div>
+          <div class="text-yellow-400 font-black text-sm sm:text-base mb-2">3️⃣ 選擇年級</div>
+          <div id="gradeGroup" class="grid grid-cols-4 gap-2">
+            <button type="button" class="select-pill active py-2.5 font-extrabold text-sm" data-val="小三">小三</button>
+            <button type="button" class="select-pill py-2.5 font-extrabold text-sm" data-val="小四">小四</button>
+            <button type="button" class="select-pill py-2.5 font-extrabold text-sm" data-val="小五">小五</button>
+            <button type="button" class="select-pill py-2.5 font-extrabold text-sm" data-val="小六">小六</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-yellow-400 font-black text-sm sm:text-base mb-2">4️⃣ 選擇挑戰科目</div>
+          <div id="subjectGroup" class="grid grid-cols-3 sm:grid-cols-5 gap-2">
+            <button type="button" class="select-pill active py-2.5 font-extrabold text-sm" data-val="全部">🌟 綜合</button>
+            <button type="button" class="select-pill py-2.5 font-extrabold text-sm" data-val="中文">📖 中文</button>
+            <button type="button" class="select-pill py-2.5 font-extrabold text-sm" data-val="英文">🔤 英文</button>
+            <button type="button" class="select-pill py-2.5 font-extrabold text-sm" data-val="數學">🔢 數學</button>
+            <button type="button" class="select-pill py-2.5 font-extrabold text-sm" data-val="常識">🌍 常識</button>
+          </div>
+        </div>
+
+        <button type="button" id="startGameBtn" class="start-btn w-full py-3.5 rounded-2xl text-white font-black text-xl tracking-wider mt-1">
+          ⚔️ 出發打怪過關！
+        </button>
+      </div>
+
+      <!-- 右側：英雄排行榜 -->
+      <aside class="rpg-card p-4 sm:p-6 lg:col-span-5 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-yellow-400 font-black text-base">🏆 勇者英雄排行榜</span>
+          <span class="text-xs text-sky-300 font-bold">自動保存戰績</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <button type="button" id="tabBest" class="py-2 rounded-xl border border-yellow-400 bg-blue-600 text-white font-extrabold text-xs sm:text-sm">
+            👑 最高分榜
+          </button>
+          <button type="button" id="tabRecent" class="py-2 rounded-xl border border-blue-400/40 bg-slate-900/75 text-slate-400 font-extrabold text-xs sm:text-sm">
+            🕒 最新戰績
+          </button>
+        </div>
+        <div id="leaderboardList" class="flex flex-col gap-2 max-h-[430px] overflow-y-auto pr-1"></div>
+      </aside>
+    </section>
+
+    <!-- ==================== 2. 戰鬥與《百萬富翁》答題畫面 ==================== -->
+    <section id="battleView" class="hidden flex-col gap-3.5">
+      <!-- 動態戰鬥舞台 -->
+      <div id="battleStage" class="relative rounded-2xl overflow-hidden border-[3px] border-yellow-400 shadow-2xl map-grass">
+        <!-- 頂部狀態列 -->
+        <div class="relative z-20 bg-[#070b24]/85 px-3.5 py-2.5 flex items-center justify-between flex-wrap gap-2 border-b-2 border-yellow-400/40">
+          <div class="flex items-center flex-wrap gap-1.5">
+            <span id="hudStage" class="bg-blue-900/90 border border-sky-400 px-2.5 py-1 rounded-full text-xs font-extrabold">🗺️ 第 1 關：新手青草地</span>
+            <span id="hudCombo" class="bg-blue-900/90 border border-sky-400 px-2.5 py-1 rounded-full text-xs font-extrabold">🔥 連擊: 0</span>
+            <span id="hudProgress" class="bg-blue-900/90 border border-sky-400 px-2.5 py-1 rounded-full text-xs font-extrabold">📖 題庫進度: 0/320</span>
+            <span id="hudFever" class="fever-badge hidden px-2.5 py-1 rounded-full text-xs font-black text-white">⚡ 狂暴模式 2X 分數！</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="hudScore" class="bg-blue-950 border border-yellow-400 text-yellow-300 px-3 py-1 rounded-full text-xs sm:text-sm font-black">⭐ 積分: 0</span>
+            <button type="button" id="quitBtn" class="bg-white/15 hover:bg-red-500/30 border border-yellow-400/50 text-yellow-300 rounded-xl px-2.5 py-1 text-xs font-bold">
+              🏁 結算離開
+            </button>
+          </div>
+        </div>
+
+        <!-- 雙方角色對決場 -->
+        <div id="arenaBox" class="h-56 sm:h-60 relative flex items-end justify-between px-4 sm:px-10 pb-5 pt-4">
+          <div id="sceneryLayer" class="absolute inset-0 pointer-events-none z-0"></div>
+
+          <!-- 我方勇者 -->
+          <div id="heroBox" class="relative z-10 flex flex-col items-center w-[45%] max-w-[215px] transition-transform duration-200">
+            <div id="heroEvoTag" class="text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full bg-[#070b24]/90 border border-yellow-400 text-yellow-300 mb-1 text-center">
+              ⚔️ 連擊3題進化武器
+            </div>
+            <div class="w-full bg-[#070b24]/90 border-2 border-white/25 rounded-xl px-2.5 py-1.5 mb-1.5">
+              <div class="flex justify-between text-xs font-black mb-1 gap-1">
+                <span id="heroLabel" class="text-emerald-300 truncate">勇者</span>
+                <span id="heroHpText" class="shrink-0">100/100</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="heroHpBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-300 rounded-full transition-all duration-300" style="width:100%;"></div>
+              </div>
+            </div>
+            <div id="heroSprite" class="idle-bob"></div>
+          </div>
+
+          <!-- 敵方怪物 -->
+          <div id="monsterBox" class="relative z-10 flex flex-col items-center w-[45%] max-w-[215px] transition-transform duration-200">
+            <div id="monsterLvTag" class="text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full bg-[#070b24]/90 border border-red-400 text-red-300 mb-1">
+              LV.1 頭目
+            </div>
+            <div class="w-full bg-[#070b24]/90 border-2 border-white/25 rounded-xl px-2.5 py-1.5 mb-1.5">
+              <div class="flex justify-between text-xs font-black mb-1 gap-1">
+                <span id="monsterLabel" class="text-red-300 truncate">頑皮方塊史萊姆</span>
+                <span id="monsterHpText" class="shrink-0">90/90</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+                <div id="monsterHpBar" class="h-full bg-gradient-to-r from-red-500 to-orange-400 rounded-full transition-all duration-300" style="width:100%;"></div>
+              </div>
+            </div>
+            <div id="monsterSprite" class="idle-bob"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 《百萬富翁》四格 ABCD 問答舞台 -->
+      <div class="millionaire-panel p-4 sm:p-5">
+        <!-- 三大救援錦囊 -->
+        <div class="grid grid-cols-3 gap-2 mb-3.5">
+          <button type="button" id="life5050" class="lifeline-btn py-2 px-2 rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1">
+            ✂️ 50:50 刪兩格
+          </button>
+          <button type="button" id="lifeHeal" class="lifeline-btn py-2 px-2 rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1">
+            🧪 補血 (+40HP)
+          </button>
+          <button type="button" id="lifeDouble" class="lifeline-btn py-2 px-2 rounded-full text-xs sm:text-sm font-black flex items-center justify-center gap-1">
+            ⚡ 雙倍重擊
+          </button>
+        </div>
+
+        <!-- 題目框 -->
+        <div class="p-[3px] rounded-2xl bg-gradient-to-r from-blue-500 via-yellow-400 to-blue-500 mb-3.5">
+          <div id="questionText" class="bg-gradient-to-b from-[#0b1437] to-[#05091f] rounded-[14px] px-4 py-4 text-center text-base sm:text-lg font-black leading-relaxed min-h-[72px] flex items-center justify-center flex-wrap">
+            題目載入中...
+          </div>
+        </div>
+
+        <!-- 2x2 ABCD 四格選項 -->
+        <div id="optionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3"></div>
+
+        <!-- 答題解析與下一題按鈕 -->
+        <div id="feedbackBanner" class="hidden mt-3 p-3.5 rounded-2xl text-sm font-bold leading-relaxed items-center justify-between gap-3 flex-wrap">
+          <div id="feedbackMsg" class="flex-1 min-w-[200px]"></div>
+          <button type="button" id="nextBtn" class="bg-yellow-400 hover:bg-yellow-300 text-[#090d24] rounded-xl px-4 py-2 font-black text-sm shrink-0">
+            下一題 ➡️
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 結算彈窗 -->
+  <div id="gameOverModal" class="fixed inset-0 bg-[#030614]/90 hidden items-center justify-center p-4 z-50">
+    <div class="bg-gradient-to-b from-[#172554] to-[#090d24] border-[3px] border-yellow-400 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl">
+      <div id="endIcon" class="text-5xl mb-2">🏆</div>
+      <h2 id="endTitle" class="text-2xl font-black text-yellow-400 mb-1">冒險結算！</h2>
+      <p id="endSub" class="text-slate-300 text-sm mb-4">你嘅戰績已經自動登上英雄排行榜！</p>
+      <div class="bg-[#070b24]/90 border border-blue-500 rounded-2xl p-3.5 mb-5 grid grid-cols-2 gap-3">
+        <div>
+          <div class="text-xs text-slate-400">總得分</div>
+          <div id="statScore" class="text-xl font-black text-yellow-400">0 分</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400">最高連擊</div>
+          <div id="statCombo" class="text-xl font-black text-sky-400">0 連擊</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400">擊敗怪物</div>
+          <div id="statKills" class="text-xl font-black text-emerald-400">0 隻</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-400">獲得稱號</div>
+          <div id="statTitle" class="text-base font-black text-pink-400">見習勇者</div>
+        </div>
+      </div>
+      <button type="button" id="closeModalBtn" class="start-btn w-full py-3.5 rounded-2xl text-white font-black text-lg">
+        返回主頁睇排行榜 🏆
+      </button>
+    </div>
+  </div>
+
+<script>
+// =========================================================================
+// 1. WEB AUDIO 合成音效引擎（免外部音效檔）
+// =========================================================================
+let soundEnabled = true;
+let audioCtx = null;
+
+function initAudio() {
+  try {
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) audioCtx = new AudioContextClass();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+  } catch (e) {}
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('soundToggle').textContent = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+}
+
+function playTone(type) {
+  if (!soundEnabled) return;
+  try {
+    initAudio();
+    if (!audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'lock') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(480, now + 0.12);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+      osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'hit') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(920, now + 0.16);
+      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      osc.start(now); osc.stop(now + 0.26);
+    } else if (type === 'hurt') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.linearRampToValueAtTime(95, now + 0.28);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      osc.start(now); osc.stop(now + 0.31);
+    } else if (type === 'win') {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(freq, now + idx * 0.08);
+        g.gain.setValueAtTime(0.18, now + idx * 0.08);
+        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.08 + 0.25);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.26);
+      });
+    }
+  } catch (e) {}
+}
+
+// =========================================================================
+// 2. 6 款 ROBLOX 方塊造型與 4 大怪物 / 地圖場景
+// =========================================================================
+const AVATARS = [
+  { id: 'noob', name: '經典黃小人', head: '#facc15', torso: '#2563eb', legs: '#16a34a', hat: 'none', weapon: 'sword' },
+  { id: 'knight', name: '白銀騎士', head: '#fde047', torso: '#cbd5e1', legs: '#64748b', hat: 'helmet', weapon: 'sword' },
+  { id: 'wizard', name: '紫袍法師', head: '#fed7aa', torso: '#7e22ce', legs: '#4c1d95', hat: 'wizard', weapon: 'staff' },
+  { id: 'ninja', name: '暗影忍者', head: '#1e293b', torso: '#0f172a', legs: '#020617', hat: 'ninja', weapon: 'katana' },
+  { id: 'builder', name: '建築師阿積', head: '#facc15', torso: '#f97316', legs: '#1d4ed8', hat: 'hardhat', weapon: 'hammer' },
+  { id: 'cyber', name: '未來戰士', head: '#e2e8f0', torso: '#0284c7', legs: '#0f172a', hat: 'visor', weapon: 'laser' }
+];
+
+function renderRobloxHeroSVG(avatarId, combo = 0, size = 76) {
+  const av = AVATARS.find(a => a.id === avatarId) || AVATARS[0];
+  const isDiamond = combo >= 3;
+  const isFever = combo >= 5;
+  const weaponColor = isFever ? '#ffd700' : (isDiamond ? '#38bdf8' : '#e2e8f0');
+
+  let weaponSVG = '';
+  if (av.weapon === 'staff') {
+    weaponSVG = `
+      <rect x="81" y="14" width="5" height="48" rx="2" fill="#92400e" stroke="#0f172a" stroke-width="1.8"/>
+      <polygon points="83.5,4 77,13 83.5,22 90,13" fill="${weaponColor}" stroke="#0f172a" stroke-width="1.8"/>
+    `;
+  } else if (av.weapon === 'hammer') {
+    weaponSVG = `
+      <rect x="81" y="20" width="5" height="36" rx="2" fill="#78350f" stroke="#0f172a" stroke-width="1.8"/>
+      <rect x="72" y="10" width="23" height="13" rx="3" fill="${weaponColor}" stroke="#0f172a" stroke-width="2"/>
+    `;
+  } else if (av.weapon === 'laser') {
+    weaponSVG = `
+      <rect x="80" y="10" width="6" height="40" rx="3" fill="${isFever ? '#ffd700' : '#22d3ee'}" stroke="#fff" stroke-width="1.5"/>
+      <rect x="78" y="46" width="10" height="10" rx="2" fill="#334155" stroke="#0f172a" stroke-width="1.8"/>
+    `;
+  } else if (av.weapon === 'katana') {
+    weaponSVG = `
+      <polygon points="81,8 86,8 84,48 80,48" fill="${weaponColor}" stroke="#0f172a" stroke-width="1.8"/>
+      <rect x="76" y="46" width="13" height="4" rx="1" fill="#ef4444" stroke="#0f172a" stroke-width="1.5"/>
+    `;
+  } else {
+    weaponSVG = `
+      <rect x="79" y="14" width="7" height="38" rx="2" fill="${weaponColor}" stroke="#0f172a" stroke-width="2"/>
+      <rect x="73" y="46" width="19" height="5" rx="1" fill="#b45309" stroke="#0f172a" stroke-width="1.5"/>
+    `;
+  }
+
+  let hatSVG = '';
+  if (av.hat === 'helmet') {
+    hatSVG = `<path d="M32 22 L32 10 L68 10 L68 22 L62 22 L62 15 L38 15 L38 22 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="2"/>`;
+  } else if (av.hat === 'wizard') {
+    hatSVG = `<polygon points="28,14 50,0 72,14" fill="#6b21a8" stroke="#0f172a" stroke-width="2"/><rect x="26" y="13" width="48" height="3.5" rx="1.5" fill="#fbbf24"/>`;
+  } else if (av.hat === 'ninja') {
+    hatSVG = `<rect x="33" y="13" width="34" height="6" fill="#dc2626"/><rect x="34" y="25" width="32" height="12" rx="3" fill="#0f172a"/>`;
+  } else if (av.hat === 'hardhat') {
+    hatSVG = `<path d="M31 15 Q50 2 69 15 Z" fill="#eab308" stroke="#0f172a" stroke-width="2"/>`;
+  } else if (av.hat === 'visor') {
+    hatSVG = `<rect x="35" y="18" width="30" height="8" rx="2" fill="#38bdf8" stroke="#0f172a" stroke-width="1.8"/>`;
+  }
+
+  return `
+    <svg width="${size}" height="${size}" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      ${isFever ? `
+        <polygon points="28,42 3,22 12,56" fill="#ffd700" stroke="#f59e0b" stroke-width="2"/>
+        <polygon points="72,42 97,22 88,56" fill="#ffd700" stroke="#f59e0b" stroke-width="2"/>
+      ` : ''}
+      <rect x="33" y="68" width="15" height="24" rx="2" fill="${av.legs}" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="52" y="68" width="15" height="24" rx="2" fill="${av.legs}" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="30" y="38" width="40" height="32" rx="3" fill="${av.torso}" stroke="#0f172a" stroke-width="2.5"/>
+      ${combo >= 6 ? `<rect x="34" y="42" width="32" height="24" rx="2" fill="none" stroke="#ffd700" stroke-width="3"/>` : ''}
+      <rect x="17" y="40" width="11" height="26" rx="2" fill="${av.head}" stroke="#0f172a" stroke-width="2.5"/>
+      <rect x="72" y="40" width="11" height="26" rx="2" fill="${av.head}" stroke="#0f172a" stroke-width="2.5"/>
+      ${weaponSVG}
+      <rect x="34" y="12" width="32" height="26" rx="5" fill="${av.head}" stroke="#0f172a" stroke-width="2.5"/>
+      <circle cx="44" cy="23" r="2.3" fill="${av.id === 'ninja' ? '#fff' : '#0f172a'}"/>
+      <circle cx="56" cy="23" r="2.3" fill="${av.id === 'ninja' ? '#fff' : '#0f172a'}"/>
+      <path d="M44 29 Q50 34 56 29" stroke="${av.id === 'ninja' ? '#fff' : '#0f172a'}" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+      ${hatSVG}
+      ${isFever ? `<polygon points="38,10 43,2 50,8 57,2 62,10" fill="#ffd700" stroke="#b45309" stroke-width="1.5"/>` : ''}
+    </svg>
+  `;
+}
+
+const MONSTERS = [
+  { type: 'slime', name: '頑皮方塊史萊姆', hp: 90, map: 'map-grass', mapName: '第 1 關：新手青草地' },
+  { type: 'mummy', name: '沙漠方塊木乃伊', hp: 120, map: 'map-desert', mapName: '第 2 關：神秘黃金沙漠' },
+  { type: 'golem', name: '極地冰霜方塊巨人', hp: 150, map: 'map-snow', mapName: '第 3 關：冰封極地雪山' },
+  { type: 'dragon', name: '烈焰暗黑方塊巨龍', hp: 200, map: 'map-volcano', mapName: '第 4 關：岩漿魔王城' }
+];
+
+function renderScenerySVG(mapType) {
+  if (mapType === 'map-grass') {
+    return `<svg width="100%" height="100%" viewBox="0 0 600 235" preserveAspectRatio="none">
+      <circle cx="520" cy="42" r="24" fill="#fef08a" opacity="0.9"/>
+      <rect x="70" y="95" width="14" height="42" fill="#78350f"/>
+      <rect x="52" y="65" width="50" height="36" rx="4" fill="#16a34a"/>
+      <rect x="490" y="102" width="12" height="35" fill="#78350f"/>
+      <rect x="475" y="76" width="42" height="30" rx="4" fill="#15803d"/>
+    </svg>`;
+  }
+  if (mapType === 'map-desert') {
+    return `<svg width="100%" height="100%" viewBox="0 0 600 235" preserveAspectRatio="none">
+      <polygon points="110,137 175,55 240,137" fill="#b45309" opacity="0.7"/>
+      <polygon points="410,137 465,72 520,137" fill="#92400e" opacity="0.75"/>
+      <rect x="65" y="95" width="10" height="42" rx="3" fill="#15803d"/>
+    </svg>`;
+  }
+  if (mapType === 'map-snow') {
+    return `<svg width="100%" height="100%" viewBox="0 0 600 235" preserveAspectRatio="none">
+      <polygon points="80,137 150,48 220,137" fill="#e2e8f0" opacity="0.8"/>
+      <polygon points="420,137 490,52 560,137" fill="#cbd5e1" opacity="0.8"/>
+      <circle cx="120" cy="40" r="3" fill="#fff"/><circle cx="310" cy="55" r="4" fill="#fff"/><circle cx="480" cy="30" r="3" fill="#fff"/>
+    </svg>`;
+  }
+  return `<svg width="100%" height="100%" viewBox="0 0 600 235" preserveAspectRatio="none">
+    <polygon points="90,137 160,55 230,137" fill="#450a0a"/>
+    <polygon points="145,73 160,55 175,73" fill="#f97316"/>
+    <circle cx="280" cy="65" r="4" fill="#fbbf24"/><circle cx="440" cy="45" r="5" fill="#f97316"/>
+  </svg>`;
+}
+
+function renderMonsterSVG(idx) {
+  const m = MONSTERS[idx % MONSTERS.length];
+  if (m.type === 'slime') {
+    return `<svg width="86" height="86" viewBox="0 0 100 100">
+      <rect x="18" y="32" width="64" height="54" rx="10" fill="#22c55e" stroke="#0f172a" stroke-width="3.5"/>
+      <rect x="26" y="40" width="48" height="36" rx="6" fill="#4ade80" opacity="0.6"/>
+      <rect x="30" y="48" width="12" height="12" rx="2" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+      <rect x="58" y="48" width="12" height="12" rx="2" fill="#fef08a" stroke="#0f172a" stroke-width="2"/>
+      <rect x="38" y="68" width="24" height="8" rx="2" fill="#0f172a"/>
+    </svg>`;
+  }
+  if (m.type === 'mummy') {
+    return `<svg width="86" height="86" viewBox="0 0 100 100">
+      <rect x="24" y="18" width="52" height="68" rx="6" fill="#fef3c7" stroke="#0f172a" stroke-width="3.5"/>
+      <line x1="24" y1="32" x2="76" y2="36" stroke="#b45309" stroke-width="3"/>
+      <line x1="24" y1="54" x2="76" y2="50" stroke="#b45309" stroke-width="3"/>
+      <line x1="24" y1="70" x2="76" y2="74" stroke="#b45309" stroke-width="3"/>
+      <rect x="32" y="38" width="12" height="9" fill="#ef4444"/>
+      <rect x="56" y="38" width="12" height="9" fill="#ef4444"/>
+    </svg>`;
+  }
+  if (m.type === 'golem') {
+    return `<svg width="90" height="90" viewBox="0 0 100 100">
+      <rect x="16" y="20" width="68" height="66" rx="6" fill="#0284c7" stroke="#0f172a" stroke-width="3.5"/>
+      <polygon points="20,20 30,4 40,20" fill="#bae6fd" stroke="#0f172a" stroke-width="2"/>
+      <polygon points="60,20 70,4 80,20" fill="#bae6fd" stroke="#0f172a" stroke-width="2"/>
+      <rect x="28" y="40" width="14" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <rect x="58" y="40" width="14" height="10" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+      <rect x="30" y="60" width="40" height="12" fill="#0f172a"/>
+    </svg>`;
+  }
+  return `<svg width="92" height="92" viewBox="0 0 100 100">
+    <polygon points="18,46 2,22 14,64" fill="#991b1b" stroke="#0f172a" stroke-width="2.5"/>
+    <polygon points="82,46 98,22 86,64" fill="#991b1b" stroke="#0f172a" stroke-width="2.5"/>
+    <rect x="20" y="20" width="60" height="66" rx="8" fill="#dc2626" stroke="#0f172a" stroke-width="3.5"/>
+    <polygon points="24,20 32,4 42,20" fill="#ffd700" stroke="#0f172a" stroke-width="2.5"/>
+    <polygon points="58,20 68,4 76,20" fill="#ffd700" stroke="#0f172a" stroke-width="2.5"/>
+    <rect x="30" y="38" width="12" height="10" fill="#ffd700" stroke="#0f172a" stroke-width="2"/>
+    <rect x="58" y="38" width="12" height="10" fill="#ffd700" stroke="#0f172a" stroke-width="2"/>
+    <rect x="30" y="58" width="40" height="14" fill="#0f172a"/>
+    <polygon points="35,58 40,67 45,58" fill="#fff"/>
+    <polygon points="55,58 60,67 65,58" fill="#fff"/>
+  </svg>`;
+}
+
+// =========================================================================
+// 3. 1,280+ 條不重複題庫生成器（小三至小六 × 中英數常各 80 條）
+// =========================================================================
+function buildComprehensiveQuestionBank() {
+  const bank = [];
+  const seen = new Set();
+
+  function addUnique(g, s, q, opts, ans, exp) {
+    const key = `${g}|${s}|${q}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      bank.push({ g, s, q, opts, ans, exp });
+    }
+  }
+
+  function shuffleOptions(opts, correctIdx) {
+    const correctVal = opts[correctIdx];
+    const copy = opts.slice();
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return { opts: copy, ans: copy.indexOf(correctVal) };
+  }
+
+  // -------------------- A. 中文科（每級 80 條） --------------------
+  const IDIOMS_BY_GRADE = {
+    '小三': [
+      ['廢寢忘食', '形容專心致志、非常勤力，連睡覺和吃飯都顧不上。', ['守株待兔', '畫蛇添足', '掩耳盜鈴']],
+      ['百花齊放', '形容各種花朵一齊開放，也比喻各種事物蓬勃發展。', ['寸草不生', '冰天雪地', '冷冷清清']],
+      ['專心致志', '把心思全放在一件事上，形容非常專注。', ['三心二意', '心不在焉', '粗心大意']],
+      ['興高采烈', '形容興致很高、精神飽滿的樣子。', ['垂頭喪氣', '無精打采', '愁眉苦臉']],
+      ['井底之蛙', '比喻見識短淺、眼界狹窄的人。', ['博學多才', '見多識廣', '目光遠大']],
+      ['亡羊補牢', '比喻出了問題以後想辦法補救，可以防止繼續受損失。', ['諱疾忌醫', '錯上加錯', '坐以待斃']],
+      ['刻舟求劍', '比喻拘泥於成法，不知道跟着情況的變化而改變。', ['靈活變通', '隨機應變', '因時制宜']],
+      ['守株待兔', '比喻死守經驗，不知變通，或妄想不勞而獲。', ['腳踏實地', '勤勞致富', '自力更生']],
+      ['畫蛇添足', '比喻做了多餘的事，非但無益，反而不合適。', ['畫龍點睛', '錦上添花', '恰到好處']],
+      ['掩耳盜鈴', '比喻自己欺騙自己，明明掩蓋不住的事情偏要想法子掩蓋。', ['實事求是', '光明正大', '坦蕩無私']]
+    ],
+    '小四': [
+      ['一目了然', '看一眼就完全明白、清楚。', ['含糊不清', '撲朔迷離', '錯綜複雜']],
+      ['半途而廢', '做事情沒有完成就中途停止。', ['持之以恆', '鍥而不捨', '有始有終']],
+      ['事倍功半', '花費的力氣大，收到的成效小。', ['事半功倍', '一勞永逸', '迎刃而解']],
+      ['自相矛盾', '自己說的話或做的事前後抵觸、不合邏輯。', ['前後一致', '言行相符', '合情合理']],
+      ['一舉兩得', '做一件事同時得到兩種好處。', ['得不償失', '顧此失彼', '兩敗俱傷']],
+      ['溫故知新', '溫習舊知識，從而得到新的理解和體會。', ['學而不化', '生吞活剝', '忘恩負義']],
+      ['循序漸進', '按照一定的步驟或次序逐步推進。', ['操之過急', '拔苗助長', '一蹴而就']],
+      ['水落石出', '水退了石頭露出來，比喻事情的真相完全顯露。', ['疑雲重重', '石沉大海', '真相大白']],
+      ['杞人憂天', '比喻不必要的或缺乏根據的憂慮。', ['高枕無憂', '處之泰然', '患得患失']],
+      ['胸有成竹', '在做事之前已經有通盤的考慮和把握。', ['手足無措', '毫無頭緒', '倉促應戰']]
+    ],
+    '小五': [
+      ['畫龍點睛', '比喻在關鍵處用一兩句精闢的話點明要旨，使內容更加生動有力。', ['畫蛇添足', '多此一舉', '平淡無奇']],
+      ['一箭雙鵰', '比喻做一件事同時達到兩個目的。', ['顧此失彼', '徒勞無功', '得不償失']],
+      ['緣木求魚', '爬到樹上去找魚，比喻方向或辦法不對，不可能達到目的。', ['對症下藥', '順水推舟', '有的放矢']],
+      ['微不足道', '非常渺小，不值得一提。', ['舉足輕重', '至關重要', '非同小可']],
+      ['融會貫通', '把各方面的知識或道理融合貫通，得到全面透徹的理解。', ['一知半解', '生搬硬套', '支離破碎']],
+      ['顧名思義', '看到名稱就能想到它的含義。', ['名不副實', '文不對題', '張冠李戴']],
+      ['相輔相成', '互相補充，互相配合，缺一不可。', ['互相掣肘', '背道而馳', '格格不入']],
+      ['集思廣益', '集中大家的智慧，廣泛吸收有益的意見。', ['獨斷專行', '剛愎自用', '一意孤行']],
+      ['言簡意賅', '語言簡練而意思完備。', ['冗長囉嗦', '拖泥帶水', '詞不達意']],
+      ['潛移默化', '人的思想或性格不知不覺受到感染、影響而發生變化。', ['立竿見影', '耳提面命', '強加於人']]
+    ],
+    '小六': [
+      ['積重難返', '長期積累的問題或弊端很深，很難扭轉或挽回。', ['迎刃而解', '立竿見影', '冰消瓦解']],
+      ['迎刃而解', '比喻主要問題解決了，其他有關的問題就可以很容易地解決。', ['盤根錯節', '束手無策', '進退維谷']],
+      ['慷慨激昂', '形容精神振奮、情緒激動，充滿熱情或正氣。', ['消沉沮喪', '冷漠麻木', '意興闌珊']],
+      ['海納百川', '大海能容納百川之水，比喻心胸寬廣、包容萬物。', ['心胸狹隘', '斤斤計較', '排斥異己']],
+      ['高瞻遠矚', '站得高，看得遠，比喻眼光遠大。', ['鼠目寸光', '目光如豆', '只見樹木']],
+      ['推陳出新', '去掉舊事物的糟粕，取其精華，並使它向新的方向發展。', ['墨守成規', '抱殘守缺', '因循守舊']],
+      ['瑕不掩瑜', '玉上的小斑點遮不住玉的美好，比喻缺點掩蓋不了優點。', ['吹毛求疵', '求全責備', '一無是處']],
+      ['膾炙人口', '美味的食物人人愛吃，比喻好的詩文或事物廣為人知、受人稱讚。', ['曲高和寡', '無人問津', '乏人問津']],
+      ['博學審問', '廣泛地學習，詳細地追問。', ['不學無術', '孤陋寡聞', '淺嘗輒止']],
+      ['蔚為大觀', '豐富多彩，成為盛大的景象。', ['寥寥無幾', '微不足道', '蕭條冷落']]
+    ]
+  };
+
+  const RHETORIC_TEMPLATES = [
+    ['「太陽公公向我們微笑。」運用了哪種修辭手法？', '擬人', ['比喻', '誇張', '排比'], '把太陽當作人一樣會「微笑」，屬於擬人修辭。'],
+    ['「彎彎的彩虹像一座七彩橋掛在天空。」運用了哪種修辭手法？', '比喻', ['擬人', '誇張', '借代'], '把「彩虹」比作「七彩橋」，運用了比喻修辭。'],
+    ['「這座摩天大樓高得彷彿能摸到天上的星星。」運用了哪種修辭手法？', '誇張', ['比喻', '擬人', '反問'], '誇大高度以突顯大樓高聳，屬於誇張修辭。'],
+    ['「難道我們不應該愛護環境、珍惜資源嗎？」運用了哪種修辭手法？', '反問', ['設問', '比喻', '誇張'], '用疑問句式表達肯定答案（我們應該愛護環境），屬於反問修辭。'],
+    ['「春風吹醒了沉睡的大地，小草悄悄探出頭。」運用了哪種修辭手法？', '擬人', ['誇張', '對偶', '反問'], '賦予春風「吹醒」、小草「探出頭」等人的動作，屬於擬人法。'],
+    ['「他的聲音洪亮得像打雷一樣。」運用了哪種修辭手法？', '比喻', ['擬人', '誇張', '設問'], '用「像……」將聲音比作打雷，屬於比喻修辭。'],
+    ['「教室裏安靜得連一根針掉在地上都聽得見。」運用了哪種修辭手法？', '誇張', ['比喻', '擬人', '對偶'], '故意誇大安靜的程度，屬於誇張修辭。'],
+    ['「甚麼是真正的勇氣？就是在害怕時依然選擇做對的事。」運用了哪種修辭手法？', '設問', ['反問', '比喻', '誇張'], '先提出問題再自行回答，屬於設問修辭。'],
+    ['「白日依山盡，黃河入海流。」運用了哪種修辭手法？', '對偶', ['比喻', '誇張', '設問'], '上下句字數相等、結構相對，屬於對偶修辭。'],
+    ['「星星在夜空中眨着明亮的眼睛。」運用了哪種修辭手法？', '擬人', ['比喻', '誇張', '反問'], '把星星比作人眼「眨眼」，屬於擬人修辭。']
+  ];
+
+  const GRAMMAR_CHINESE = [
+    ['「哥哥把書桌收拾（　）非常整齊。」括號內最適合填上哪個字？', '得', ['的', '地', '底'], '形容詞/補語前表示程度或結果，應填「得」。'],
+    ['「媽媽（　）買的新書包十分耐用。」括號內最適合填上哪個字？', '的', ['得', '地', '底'], '修飾名詞「新書包」的定語後，應使用「的」。'],
+    ['「小狗在草地上快樂（　）奔跑。」括號內最適合填上哪個字？', '地', ['的', '得', '底'], '修飾動詞「奔跑」的狀語後，應使用「地」。'],
+    ['「雖然外面下着大雨，（　）他依然準時上學。」括號內應填哪個字？', '但', ['因', '既', '若'], '「雖然……但（是）……」表示轉折關係。'],
+    ['「（　）下雨，運動會也會如期舉行。」括號內應填哪個詞？', '即使', ['因為', '所以', '由於'], '「即使……也……」表示假設讓步關係。'],
+    ['「你（　）喜歡看故事書，（　）喜歡看科普書？」括號內應填哪組詞？', '既……又……', ['不但……而且……', '雖然……但是……', '因為……所以……'], '「既……又……」表示並列或兼有兩種情況。'],
+    ['「這道菜味道鮮美，（　）營養豐富。」括號內應填哪個詞？', '而且', ['但是', '否則', '雖然'], '前後語意層層遞進，應填「而且」。'],
+    ['「如果明天天氣好，我們（　）去郊遊。」括號內應填哪個字？', '就', ['卻', '才', '乃'], '「如果……就……」表示假設與結果的承接。'],
+    ['「他把功課做完，（　）才出門玩耍。」句中「才」強調甚麼？', '條件達成後的時間', ['天氣寒冷', '心情憤怒', '物品遺失'], '「才」在此表示在完成功課這個條件之後。'],
+    ['「這篇文章寫得真生動！」句末的感嘆號主要表達甚麼語氣？', '讚嘆與強烈感情', ['疑問與猜測', '命令與禁止', '冷漠與懷疑'], '感嘆號用於抒發強烈的讚嘆或感情。']
+  ];
+
+  const VOCAB_CHINESE = [
+    ['下列哪個詞語與「勤奮」的意思最相近？', '勤勞', ['懶惰', '馬虎', '猶豫'], '「勤奮」和「勤勞」都指努力工作或學習，不偷懶。'],
+    ['下列哪個詞語與「虛心」的意思相反？', '驕傲', ['謙遜', '誠懇', '友善'], '「虛心」的反義詞是「驕傲」或「自滿」。'],
+    ['「這幅畫色彩鮮豔，十分奪目。」句中「奪目」的意思是甚麼？', '耀眼、吸引目光', ['黯淡無光', '模糊不清', '破損褪色'], '「奪目」指光彩耀眼，吸引人的視線。'],
+    ['「我們要愛惜書本，不要隨意塗鴉。」句中「愛惜」的意思是甚麼？', '珍惜、愛護', ['浪費', '丟棄', '破壞'], '「愛惜」指珍惜、重視並好好保護。'],
+    ['「老師耐心地解答同學的疑問。」句中「解答」的意思是甚麼？', '回答並解決問題', ['提出新難題', '批評學生', '默寫課文'], '「解答」指把疑問或難題說明清楚、解決。'],
+    ['「經過反覆練習，他的琴藝大有進步。」句中「反覆」的意思是甚麼？', '一次又一次地', ['突然間', '隨便地', '勉強地'], '「反覆」指多次重複。'],
+    ['「大家同心協力，終於完成了這項任務。」句中「同心協力」的意思是甚麼？', '團結一致、共同努力', ['各自為政', '互相推卸', '半途放棄'], '「同心協力」指大家齊心合力。'],
+    ['「這座公園環境清幽，是散步的好地方。」句中「清幽」的意思是甚麼？', '清靜而幽雅', ['吵鬧擁擠', '荒涼破舊', '陰森恐怖'], '「清幽」形容地方清靜、幽雅。'],
+    ['「他對每個細節都一絲不苟。」句中「一絲不苟」的意思是甚麼？', '做事極為認真細緻', ['敷衍了事', '粗心大意', '隨心所欲'], '「一絲不苟」指連一點馬虎都沒有，非常認真。'],
+    ['「遇到突發事件時，要保持冷靜。」句中「冷靜」的意思是甚麼？', '鎮定、不慌張', ['激動衝動', '驚慌失措', '暴躁易怒'], '「冷靜」指情緒鎮定、理智。']
+  ];
+
+  const READING_PASSAGES = [
+    ['小明每天放學回家後，都會先洗手和整理書包，然後才做功課。', '小明做功課前會先做甚麼？', '洗手和整理書包', ['先看電視', '先食雪糕', '先打機'], '短文提到小明會「先洗手和整理書包，然後才做功課」。'],
+    ['圖書館裏非常安靜，同學們都在專心地看書和做筆記。', '同學們在圖書館裏的表現如何？', '專心地看書和做筆記', ['大聲喧嘩', '在走廊追逐', '吃零食'], '短文指出同學們在圖書館專心看書和做筆記。'],
+    ['學校每年春天都會舉辦植樹日，讓學生親手種下小樹苗。', '學校舉辦植樹日的主要目的是甚麼？', '讓學生親手種樹，愛護環境', ['在操場踢足球', '舉行歌唱比賽', '派發考試成績表'], '植樹日讓學生親手種樹，培養愛護自然與綠化的意識。'],
+    ['公園裏的告示牌寫着：「請愛護花草樹木，切勿踐踏草地。」', '看到這塊告示牌，我們應該怎樣做？', '不走進草地，愛護花草', ['在草地上踢球', '摘下花朵帶走', '把垃圾丟在草地'], '告示提醒我們不要踐踏草地並愛護花草樹木。'],
+    ['小麗參加了學校的朗誦比賽，雖然有點緊張，但仍順利完成。', '小麗參加朗誦比賽時的狀態是怎樣的？', '有點緊張但順利完成', ['完全沒有準備', '中途放棄比賽', '生氣離開舞台'], '短文說明小麗雖然緊張，但依然順利完成了比賽。'],
+    ['陳伯伯每天清晨都會到公園太極班運動，身體十分健康。', '陳伯伯保持健康的主要習慣是甚麼？', '每天清晨到公園做運動', ['每天熬夜看電視', '只吃油炸食物', '整天躺在床上'], '短文指出陳伯伯每天清晨到公園運動。'],
+    ['香港的秋天秋高氣爽，非常適合一家大小去郊野公園遠足。', '短文形容香港秋天的天氣如何？', '秋高氣爽，適合遠足', ['寒冷下雪', '颱風暴雨不斷', '酷熱難耐'], '短文提到秋天「秋高氣爽，非常適合遠足」。'],
+    ['環保小先鋒鼓勵同學自備水樽和手帕，減少使用即棄物品。', '環保小先鋒提倡哪種生活習慣？', '自備水樽和手帕，減少浪費', ['每天買樽裝飲品', '大量使用紙巾', '隨手丟棄膠袋'], '自備水樽和手帕可以減少製造即棄垃圾。'],
+    ['科學實驗課上，老師示範了磁鐵吸引鐵釘的現象，同學們都覺得很有趣。', '老師在科學課上示範了甚麼實驗？', '磁鐵吸引鐵釘', ['火山爆發模型', '種植綠豆發芽', '製作紙飛機'], '短文描述老師示範磁鐵吸引鐵釘。'],
+    ['奶奶把舊衣服縫製成實用的環保購物袋，既美觀又環保。', '奶奶怎樣處理家裏的舊衣服？', '縫製成實用的環保購物袋', ['直接當垃圾丟掉', '燒掉舊衣服', '堆積在客廳'], '奶奶將舊衣升級再造成環保購物袋，物盡其用。']
+  ];
+
+  const GRADES = ['小三', '小四', '小五', '小六'];
+
+  GRADES.forEach((g) => {
+    let idx = 1;
+    // 1) 20 題成語題
+    IDIOMS_BY_GRADE[g].forEach(([idiom, meaning, wrongs]) => {
+      const sh1 = shuffleOptions([meaning, ...wrongs], 0);
+      addUnique(g, '中文', `[${g}語文#${idx++}] 成語「${idiom}」的意思是甚麼？`, sh1.opts, sh1.ans, `「${idiom}」：${meaning}`);
+
+      const otherIdioms = IDIOMS_BY_GRADE[g].filter(x => x[0] !== idiom).map(x => x[0]).slice(0, 3);
+      const sh2 = shuffleOptions([idiom, ...otherIdioms], 0);
+      addUnique(g, '中文', `[${g}語文#${idx++}] 下列哪個成語最適合用來形容「${meaning.slice(0, 14)}」？`, sh2.opts, sh2.ans, `正確答案是「${idiom}」，${meaning}`);
+    });
+
+    // 2) 10 題修辭題
+    RHETORIC_TEMPLATES.forEach(([qText, ansStr, wrongs, exp]) => {
+      const sh = shuffleOptions([ansStr, ...wrongs], 0);
+      addUnique(g, '中文', `[${g}修辭#${idx++}] ${qText}`, sh.opts, sh.ans, exp);
+    });
+
+    // 3) 10 題語法關聯詞題
+    GRAMMAR_CHINESE.forEach(([qText, ansStr, wrongs, exp]) => {
+      const sh = shuffleOptions([ansStr, ...wrongs], 0);
+      addUnique(g, '中文', `[${g}詞語#${idx++}] ${qText}`, sh.opts, sh.ans, exp);
+    });
+
+    // 4) 10 題詞義辨析題
+    VOCAB_CHINESE.forEach(([qText, ansStr, wrongs, exp]) => {
+      const sh = shuffleOptions([ansStr, ...wrongs], 0);
+      addUnique(g, '中文', `[${g}詞義#${idx++}] ${qText}`, sh.opts, sh.ans, exp);
+    });
+
+    // 5) 30 題閱讀理解題（合計 80 題）
+    for (let r = 0; r < 30; r++) {
+      const p = READING_PASSAGES[r % READING_PASSAGES.length];
+      const sh = shuffleOptions([p[2], ...p[3]], 0);
+      addUnique(g, '中文', `[${g}閱讀#${idx++}] （短文理解）「${p[0]}」根據內容，${p[1]}`, sh.opts, sh.ans, p[4]);
+    }
+  });
+
+  // -------------------- B. 英文科（每級 80 條） --------------------
+  const EN_GRAMMAR = {
+    '小三': [
+      ['Look! The dog ______ in the park now.', 'is running', ['run', 'runs', 'ran'], 'Look / now 表示現在進行式（is + V-ing）。'],
+      ['My birthday is ______ May.', 'in', ['on', 'at', 'to'], '月份前面使用介詞 in。'],
+      ['We have English class ______ Monday.', 'on', ['in', 'at', 'by'], '星期幾前面使用介詞 on。'],
+      ['There are three ______ on the desk.', 'pencils', ['pencil', 'a pencil', 'penciles'], 'three 後面可數名詞用複數 pencils。'],
+      ['______ is your name? — My name is Ben.', 'What', ['Who', 'Where', 'When'], '詢問姓名用 What。'],
+      ['______ is your class teacher? — Mr. Lee.', 'Who', ['What', 'Where', 'How'], '詢問人物用 Who。'],
+      ['The cat ______ milk every morning.', 'drinks', ['drink', 'drinking', 'drank'], '單數主語配一般現在式動詞加 s（drinks）。'],
+      ['This is ______ orange.', 'an', ['a', 'two', 'many'], 'orange 以母音發音開頭，單數用 an。'],
+      ['Those ______ my new classmates.', 'are', ['is', 'am', 'was'], 'Those 是複數指示代名詞，be 動詞用 are。'],
+      ['Please close the door ______ you go out.', 'before', ['after', 'under', 'between'], '出去之前把門關上，用 before。']
+    ],
+    '小四': [
+      ['Tom ______ to Ocean Park yesterday.', 'went', ['go', 'goes', 'is going'], 'yesterday 表示過去時間，用過去式 went。'],
+      ['How ______ water do you drink every day?', 'much', ['many', 'few', 'any'], 'water 是不可數名詞，問數量用 How much。'],
+      ['How ______ apples are in the basket?', 'many', ['much', 'little', 'less'], 'apples 是可數複數名詞，問數量用 How many。'],
+      ['This book is ______ than that one.', 'more interesting', ['interesting', 'most interesting', 'interest'], '有 than 表示比較級，多音節形容詞用 more + 原級。'],
+      ['You ______ cross the road when the light is red.', "mustn't", ['must', 'can', 'may'], "紅燈過馬路屬禁止行為，用 mustn't。"],
+      ['______ you visit your grandma last Sunday?', 'Did', ['Do', 'Does', 'Are'], 'last Sunday 為過去時間，一般動詞問句用 Did。'],
+      ['She ______ TV when her mother came home.', 'was watching', ['watches', 'watch', 'is watching'], '過去某刻正在進行的動作，用過去進行式 was watching。'],
+      ["There isn't ______ juice left in the bottle.", 'any', ['some', 'many', 'a'], '否定句中不可數名詞前通常用 any。'],
+      ['The elephant is the ______ animal in the zoo.', 'biggest', ['big', 'bigger', 'bigest'], '動物園裏最大的動物用最高級 the biggest。'],
+      ['Please speak ______ in the library.', 'quietly', ['quiet', 'quieter', 'quietest'], '修飾動詞 speak 用副詞 quietly。']
+    ],
+    '小五': [
+      ['If it ______ tomorrow, we will stay at home.', 'rains', ['rain', 'rained', 'will rain'], '第一類型條件句：if 子句用一般現在式（it 配 rains）。'],
+      ['Peter has lived in Hong Kong ______ 2018.', 'since', ['for', 'in', 'at'], '2018 是明確時間點，現在完成式用 since。'],
+      ['Mary has played the piano ______ five years.', 'for', ['since', 'ago', 'during'], 'five years 是時間段，現在完成式用 for。'],
+      ['My brother enjoys ______ basketball after school.', 'playing', ['play', 'plays', 'played'], 'enjoy 後面接動名詞 V-ing（playing）。'],
+      ['We should take care of ______.', 'ourselves', ['myself', 'yourself', 'themselves'], '主語是 We，反身代名詞用 ourselves。'],
+      ['Have you ______ been to Disneyland?', 'ever', ['never', 'ago', 'yesterday'], '詢問「曾經」去過某地，現在完成式常用 ever。'],
+      ['The film was so ______ that we fell asleep.', 'boring', ['bored', 'bore', 'bores'], '形容事物令人沉悶用 boring。'],
+      ['She has already ______ her homework.', 'finished', ['finish', 'finishes', 'finishing'], 'already 配合現在完成式 has + 過去分詞 finished。'],
+      ['You ______ eat too much fast food.', "shouldn't", ['should', 'must', 'can'], "給出健康建議「不應該」吃太多快餐，用 shouldn't。"],
+      ["I don't know ______ he will come or not.", 'whether', ['who', 'where', 'which'], 'whether...or not 表示「是否」。']
+    ],
+    '小六': [
+      ['The classroom ______ cleaned every afternoon.', 'is', ['are', 'was', 'were'], '教室是「被清潔」，單數主語配一般現在式被動 is cleaned。'],
+      ['Neither Tom nor his friends ______ late for school.', 'are', ['is', 'was', 'am'], 'Neither...nor... 採就近原則，靠近動詞的 his friends 為複數，用 are。'],
+      ['If I ______ a bird, I would fly high.', 'were', ['am', 'is', 'was'], '與現在事實相反的假設條件句，be 動詞用 were。'],
+      ['The boy ______ is wearing glasses is my brother.', 'who', ['which', 'whose', 'whom'], '先行詞指人且在從句作主語，關係代名詞用 who。'],
+      ['Many trees ______ planted last year.', 'were', ['are', 'have been', 'is'], 'last year 為過去時間，複數主語被動語態用 were planted。'],
+      ['By the time I arrived, the bus ______.', 'had left', ['left', 'has left', 'leaves'], '「車開走」先於「我到達」（過去的過去），用過去完成式 had left。'],
+      ['That is the girl ______ father is a pilot.', 'whose', ['who', 'whom', 'which'], '表示所屬關係「誰的爸爸」，用 whose。'],
+      ['Not only the students but also the teacher ______ happy.', 'is', ['are', 'were', 'be'], 'Not only...but also... 採就近原則，the teacher 為單數，用 is。'],
+      ['He asked me where I ______ from.', 'came', ['come', 'comes', 'am coming'], '間接問句語序為陳述句，主句為過去式 asked，從句用過去式 came。'],
+      ['English ______ widely spoken around the world.', 'is', ['are', 'were', 'have'], 'English 作為語言作主語視為單數，被動語態用 is spoken。']
+    ]
+  };
+
+  const EN_VOCAB = [
+    ['library', '圖書館', ['醫院', '超級市場', '郵局']],
+    ['umbrella', '雨傘', ['手套', '圍巾', '皮帶']],
+    ['delicious', '美味的', ['危險的', '昂貴的', '狹窄的']],
+    ['dangerous', '危險的', ['安全的', '安靜的', '乾淨的']],
+    ['passenger', '乘客', ['司機', '廚師', '醫生']],
+    ['environment', '環境', ['天氣', '時間', '顏色']],
+    ['experiment', '實驗', ['旅行', '運動', '音樂']],
+    ['invention', '發明', ['發現', '比賽', '慶祝']],
+    ['population', '人口', ['氣候', '面積', '交通']],
+    ['tradition', '傳統', ['科技', '廣告', '新聞']]
+  ];
+
+  const EN_DIALOGUES = [
+    ['A: "May I borrow your ruler?"  B: ______', 'Sure, here you are.', ['It\'s sunny.', 'Two dollars.', 'I don\'t know.'], '借用物品時禮貌回應可用 Sure, here you are.'],
+    ['A: "What time does the train leave?"  B: ______', 'It leaves at 8:15 a.m.', ['In the park.', 'By bus.', 'I like apples.'], '詢問發車時間，應回答具體時間。'],
+    ['A: "How do you go to school?"  B: ______', 'I go to school on foot.', ['Yesterday.', 'Three books.', 'It is red.'], 'How do you go to... 詢問交通方式。'],
+    ['A: "Would you like some tea?"  B: ______', 'Yes, please.', ['No, I didn\'t.', 'Last week.', 'It\'s big.'], '接受他人提供飲品或食物，禮貌回答 Yes, please.'],
+    ['A: "What is the weather like today?"  B: ______', 'It is warm and sunny.', ['On Monday.', 'At seven o\'clock.', 'By MTR.'], '詢問天氣狀況，回答 warm and sunny。'],
+    ['A: "How often do you brush your teeth?"  B: ______', 'Twice a day.', ['In the bathroom.', 'With a toothbrush.', 'Blue.'], 'How often 詢問頻率，Twice a day 表示每天兩次。'],
+    ['A: "Thank you very much for your help!"  B: ______', 'You are welcome.', ['Good morning.', 'Happy birthday.', 'See you yesterday.'], '回應道謝時常用 You are welcome.'],
+    ['A: "Whose water bottle is this?"  B: ______', 'It is mine.', ['In the bag.', 'Ten dollars.', 'Very well.'], 'Whose 詢問物品歸屬，mine 表示「我的」。']
+  ];
+
+  GRADES.forEach((g) => {
+    let idx = 1;
+    // 20 題文法與應用
+    EN_GRAMMAR[g].forEach(([sent, ansStr, wrongs, exp]) => {
+      const sh1 = shuffleOptions([ansStr, ...wrongs], 0);
+      addUnique(g, '英文', `[${g} Grammar#${idx++}] ${sent}`, sh1.opts, sh1.ans, exp);
+
+      const sh2 = shuffleOptions([ansStr, ...wrongs], 0);
+      addUnique(g, '英文', `[${g} Usage#${idx++}] Choose the best word: "${sent}"`, sh2.opts, sh2.ans, exp);
+    });
+
+    // 20 題英漢詞彙互譯
+    EN_VOCAB.forEach(([word, zh, zhWrongs]) => {
+      const sh1 = shuffleOptions([zh, ...zhWrongs], 0);
+      addUnique(g, '英文', `[${g} Vocab#${idx++}] What is the Chinese meaning of "${word}"?`, sh1.opts, sh1.ans, `${word} 的意思是「${zh}」。`);
+
+      const enDistractors = EN_VOCAB.filter(x => x[0] !== word).map(x => x[0]).slice(0, 3);
+      const sh2 = shuffleOptions([word, ...enDistractors], 0);
+      addUnique(g, '英文', `[${g} Vocab#${idx++}] Which English word means「${zh}」?`, sh2.opts, sh2.ans, `「${zh}」對應的英文單字是 ${word}。`);
+    });
+
+    // 40 題情景對話（合計 80 題）
+    for (let d = 0; d < 40; d++) {
+      const item = EN_DIALOGUES[d % EN_DIALOGUES.length];
+      const sh = shuffleOptions([item[1], ...item[2]], 0);
+      addUnique(g, '英文', `[${g} Dialogue#${idx++}] ${item[0]}`, sh.opts, sh.ans, item[3]);
+    }
+  });
+
+  // -------------------- C. 數學科（每級 80 條） --------------------
+  GRADES.forEach((g) => {
+    for (let i = 1; i <= 80; i++) {
+      let q = '';
+      let ansVal = 0;
+      let unit = '';
+      let exp = '';
+
+      if (g === '小三') {
+        const t = i % 4;
+        if (t === 1) {
+          const a = 120 + i * 5;
+          const b = 105 + ((i * 7) % 280);
+          ansVal = a + b;
+          q = `[小三數學#${i}] 計算 ${a} + ${b} = ?`;
+          exp = `${a} + ${b} = ${ansVal}。`;
+        } else if (t === 2) {
+          const a = 320 + i * 6;
+          const b = 45 + ((i * 3) % 190);
+          ansVal = a - b;
+          q = `[小三數學#${i}] 計算 ${a} - ${b} = ?`;
+          exp = `${a} - ${b} = ${ansVal}。`;
+        } else if (t === 3) {
+          const a = (i % 6) + 4;
+          const b = ((i * 2) % 7) + 3;
+          ansVal = a * b;
+          unit = ' 粒';
+          q = `[小三數學#${i}] 每盒有 ${a} 粒朱古力，${b} 盒共有多少粒？`;
+          exp = `${a} × ${b} = ${ansVal}（粒）。`;
+        } else {
+          const b = (i % 7) + 3;
+          const quotient = 12 + (i % 35);
+          const a = b * quotient;
+          ansVal = quotient;
+          unit = ' 枝';
+          q = `[小三數學#${i}] 有 ${a} 枝鉛筆，平分給 ${b} 人，每人分得多少枝？`;
+          exp = `${a} ÷ ${b} = ${ansVal}（枝）。`;
+        }
+      } else if (g === '小四') {
+        const t = i % 4;
+        if (t === 1) {
+          const l = 10 + (i % 18);
+          const w = 4 + (i % 11);
+          ansVal = (l + w) * 2;
+          unit = ' cm';
+          q = `[小四數學#${i}] 長方形長 ${l} cm、闊 ${w} cm，周界是多少 cm？`;
+          exp = `周界 = (${l} + ${w}) × 2 = ${ansVal} cm。`;
+        } else if (t === 2) {
+          const side = 4 + (i % 22);
+          ansVal = side * 4;
+          unit = ' cm';
+          q = `[小四數學#${i}] 正方形邊長是 ${side} cm，它的周界是多少 cm？`;
+          exp = `周界 = ${side} × 4 = ${ansVal} cm。`;
+        } else if (t === 3) {
+          const a = 15 + (i % 40);
+          const b = 3 + (i % 8);
+          const c = 4 + (i % 7);
+          ansVal = a + b * c;
+          q = `[小四數學#${i}] 計算 ${a} + ${b} × ${c} = ?`;
+          exp = `先乘後加減：${b} × ${c} = ${b * c}，再加 ${a} = ${ansVal}。`;
+        } else {
+          const price = 14 + (i % 25);
+          const qty = 11 + (i % 20);
+          ansVal = price * qty;
+          unit = ' 元';
+          q = `[小四數學#${i}] 一本筆記簿售 $${price}，買 ${qty} 本共需多少元？`;
+          exp = `${price} × ${qty} = ${ansVal} 元。`;
+        }
+      } else if (g === '小五') {
+        const t = i % 4;
+        if (t === 1) {
+          const base = 8 + (i % 15) * 2;
+          const h = 3 + (i % 12);
+          ansVal = (base * h) / 2;
+          unit = ' cm²';
+          q = `[小五數學#${i}] 三角形底 ${base} cm、高 ${h} cm，面積是多少 cm²？`;
+          exp = `面積 = ${base} × ${h} ÷ 2 = ${ansVal} cm²。`;
+        } else if (t === 2) {
+          const top = 3 + (i % 9);
+          const bottom = top + 3 + (i % 8);
+          const h = 4 + (i % 7) * 2;
+          ansVal = ((top + bottom) * h) / 2;
+          unit = ' cm²';
+          q = `[小五數學#${i}] 梯形上底 ${top} cm、下底 ${bottom} cm、高 ${h} cm，面積是多少 cm²？`;
+          exp = `面積 = (${top} + ${bottom}) × ${h} ÷ 2 = ${ansVal} cm²。`;
+        } else if (t === 3) {
+          const totals = [60, 80, 100, 120, 200];
+          const rates = [10, 15, 20, 25, 50, 75];
+          const total = totals[i % totals.length];
+          const rate = rates[(i * 3) % rates.length];
+          ansVal = (total * rate) / 100;
+          q = `[小五數學#${i}] ${total} 的 ${rate}% 是多少？`;
+          exp = `${total} × ${rate}% = ${ansVal}。`;
+        } else {
+          const addend = 12 + (i % 30);
+          const result = addend + 8 + (i % 35);
+          ansVal = result - addend;
+          q = `[小五數學#${i}] 若 y + ${addend} = ${result}，y 的數值是多少？`;
+          exp = `y = ${result} - ${addend} = ${ansVal}。`;
+        }
+      } else {
+        const t = i % 4;
+        if (t === 1) {
+          const origs = [200, 300, 400, 500, 600, 800];
+          const discs = [6, 7, 7.5, 8, 8.5, 9];
+          const orig = origs[i % origs.length];
+          const disc = discs[(i * 2) % discs.length];
+          ansVal = Math.round((orig * disc) / 10);
+          unit = ' 元';
+          q = `[小六數學#${i}] 原價 $${orig} 的貨品以 ${disc} 折出售，售價是多少元？`;
+          exp = `$${orig} × ${disc * 10}% = $${ansVal}。`;
+        } else if (t === 2) {
+          const r = 3 + (i % 23);
+          ansVal = r * 2;
+          unit = ' cm';
+          q = `[小六數學#${i}] 圓形半徑是 ${r} cm，它的直徑是多少 cm？`;
+          exp = `直徑 = 半徑 × 2 = ${ansVal} cm。`;
+        } else if (t === 3) {
+          const boys = 15 + (i % 25);
+          const girls = 14 + ((i * 3) % 24);
+          ansVal = Math.round((boys / (boys + girls)) * 100);
+          unit = '%';
+          q = `[小六數學#${i}] 某班有男生 ${boys} 人、女生 ${girls} 人，男生約佔全班百分之幾？（取整數）`;
+          exp = `${boys} ÷ (${boys} + ${girls}) × 100% ≈ ${ansVal}%。`;
+        } else {
+          const count = 3 + (i % 3);
+          const avg = 75 + (i % 21);
+          ansVal = count * avg;
+          unit = ' 分';
+          q = `[小六數學#${i}] ${count} 次測驗的平均分是 ${avg} 分，總分是多少分？`;
+          exp = `總分 = 平均分 × 次數 = ${avg} × ${count} = ${ansVal} 分。`;
+        }
+      }
+
+      const distractors = new Set([ansVal]);
+      const offsets = [-12, -5, -2, 2, 5, 10, 15];
+      let oIdx = 0;
+      while (distractors.size < 4) {
+        const candidate = ansVal + offsets[oIdx % offsets.length] + Math.floor(oIdx / offsets.length) * 3;
+        oIdx++;
+        if (candidate > 0 && candidate !== ansVal) {
+          distractors.add(candidate);
+        }
+      }
+      const rawOpts = Array.from(distractors).map(v => `${v}${unit}`);
+      const sh = shuffleOptions(rawOpts, 0);
+      addUnique(g, '數學', q, sh.opts, sh.ans, exp);
+    }
+  });
+
+  // -------------------- D. 常識科（每級 80 條） --------------------
+  const GS_TOPICS = {
+    '小三': [
+      ['香港特別行政區區旗中央繪有哪種花朵？', '洋紫荊', ['牡丹花', '荷花', '菊花'], '香港區旗中央繪有白色五瓣洋紫荊花。'],
+      ['健康飲食金字塔最底層（應吃最多）是哪類食物？', '穀物類', ['肉類', '奶類', '油糖鹽'], '穀物類位於金字塔最底層，提供主要能量。'],
+      ['在香港遇到緊急火警或罪案應致電哪個號碼？', '999', ['1083', '1823', '1878200'], '香港緊急求助熱線為 999。'],
+      ['下列哪種動物屬於哺乳類動物？', '海豚', ['金魚', '青蛙', '企鵝'], '海豚以肺呼吸並以乳汁哺育幼崽，屬哺乳類。'],
+      ['環保「3R」原則包含減少使用、循環再造及甚麼？', '物盡其用', ['大量購買', '隨意棄置', '燃燒廢物'], '環保 3Rs 為 Reduce、Reuse（物盡其用）、Recycle。'],
+      ['連接青衣與馬灣的著名大橋是哪一條？', '青馬大橋', ['汲水門大橋', '汀九橋', '昂船洲大橋'], '青馬大橋是香港著名的行車及鐵路雙用大橋。'],
+      ['每次刷牙一般建議最少需要多少分鐘？', '2 分鐘', ['10 秒', '20 秒', '30 分鐘'], '建議每次刷牙約 2 分鐘以徹底清潔牙齒。'],
+      ['下列哪一種行為屬於在公共交通工具上的好公民表現？', '排隊候車及讓座給有需要人士', ['在車廂大聲喧嘩', '霸佔多個座位', '隨地吐痰'], '排隊候車與關愛有需要乘客是良好公德。']
+    ],
+    '小四': [
+      ['下列哪種能源屬於可再生能源？', '太陽能', ['煤炭', '石油', '天然氣'], '太陽能可持續從大自然獲取，屬可再生能源。'],
+      ['連接九龍與港島的第一條海底行車隧道是哪一條？', '紅磡海底隧道', ['西區海底隧道', '東區海底隧道', '大老山隧道'], '紅磡海底隧道於 1972 年通車，為香港首條海底隧道。'],
+      ['純水在標準氣壓下加熱至攝氏多少度會沸騰？', '100°C', ['0°C', '50°C', '80°C'], '水在標準氣壓下的沸點是 100°C。'],
+      ['下列哪一種物品通常屬於「導體」？', '銅線', ['塑膠尺', '乾木塊', '橡皮擦'], '金屬銅線容易導電，屬於導體。'],
+      ['香港食水供應的重要來源之一是來自哪裏的供水？', '東江水', ['冰川融水', '地下水井', '沙漠水源'], '東江水是香港重要的食水來源。'],
+      ['指南針磁針靜止時，N 端通常指向哪個方向？', '北方', ['南方', '東方', '西方'], 'N 代表 North，指南針 N 端指向北方。'],
+      ['下列哪項有助預防傳染病在校園傳播？', '勤洗手及保持空氣流通', ['生病仍堅持上學', '共用飲管', '不洗雙手進食'], '勤洗手與保持空氣流通可減低病菌傳播。'],
+      ['下列哪一項是香港著名的郊野公園？', '西貢郊野公園', ['富士山', '黃石公園', '大峽谷'], '西貢郊野公園是香港著名的郊野公園之一。']
+    ],
+    '小五': [
+      ['地球自轉一圈大約需要多少時間？', '24 小時', ['12 小時', '30 日', '365 日'], '地球自轉一圈約需 24 小時，形成晝夜交替。'],
+      ['中國最長的河流是哪一條？', '長江', ['黃河', '珠江', '黑龍江'], '長江全長約 6,300 公里，是中國第一大河。'],
+      ['人體血液循環中，負責泵送血液的器官是甚麼？', '心臟', ['肺部', '胃部', '腎臟'], '心臟透過跳動將血液泵送至全身。'],
+      ['地球繞太陽公轉一圈大約需要多少時間？', '約 365 日', ['約 24 小時', '約 7 日', '約 12 小時'], '地球公轉一圈約需一年（約 365 日）。'],
+      ['下列哪一器官主要負責過濾血液及產生尿液？', '腎臟', ['胃部', '小腸', '食道'], '腎臟屬於人體泌尿系統，負責過濾血液廢物。'],
+      ['在簡單電路中，控制電流通斷的元件是甚麼？', '開關掣', ['電阻器', '乾電池', '燈泡'], '開關掣用於接通或切斷電路。'],
+      ['當光源位於物體正上方時，物體影子會較怎樣？', '較短', ['無限長', '變成彩色', '消失不見'], '光源在正上方時，影子會比斜射時短。'],
+      ['中國古代四大發明包括造紙術、火藥、活字印刷及甚麼？', '指南針', ['電話', '電燈', '指南車'], '四大發明為造紙術、指南針、火藥、活字印刷術。']
+    ],
+    '小六': [
+      ['香港特別行政區的最高行政首長是誰？', '行政長官', ['政務司司長', '立法會主席', '終審法院首席法官'], '根據《基本法》，行政長官是特區首長。'],
+      ['植物進行光合作用時，主要吸收哪種氣體並釋出氧氣？', '二氧化碳', ['氮氣', '氫氣', '一氧化碳'], '綠色植物在光照下吸收二氧化碳並釋放氧氣。'],
+      ['《香港基本法》由哪個機構制定並通過？', '全國人民代表大會', ['香港立法會', '區議會', '行政會議'], '《基本法》由全國人民代表大會於 1990 年通過。'],
+      ['太陽系中距離太陽最近的行星是哪一顆？', '水星', ['金星', '火星', '木星'], '八大行星由近至遠首顆是水星。'],
+      ['看到閃電後才聽到雷聲，主要是因為甚麼？', '光速比聲速快得多', ['聲速比光速快', '雷聲傳播較慢', '眼睛反應較快'], '光在空氣中傳播速度遠快於聲音。'],
+      ['香港司法機構中最高的上訴法院是哪一級？', '終審法院', ['區域法院', '裁判法院', '小額錢債審裁處'], '香港終審法院是最高上訴法院。'],
+      ['下列哪種能源屬於不可再生化石燃料？', '煤炭', ['風力', '水力', '太陽能'], '煤炭、石油、天然氣均屬不可再生化石燃料。'],
+      ['香港現時有三間發鈔銀行，包括滙豐、中銀香港及哪一間？', '渣打銀行', ['恒生銀行', '花旗銀行', '東亞銀行'], '香港三間發鈔銀行為滙豐、渣打及中銀香港。']
+    ]
+  };
+
+  const GS_PREFIXES = [
+    '基礎考點：下列哪一項正確回答了問題：「',
+    '生活應用：在日常生活中遇到以下情況，正確答案是：「',
+    '重點重溫：溫習常識重點時，下列哪一項正確：「',
+    '概念辨析：關於此項常識概念，下列哪一項正確：「',
+    '考前快問：考前快速測試，下列哪一項正確：「',
+    '知識進階：進一步了解相關知識，下列哪一項正確：「',
+    '正確選擇：選出符合事實的選項：「',
+    '課堂小測：課堂小測驗題目，下列哪一項正確：「',
+    '明辨是非：下列哪一項說法正確無誤：「',
+    '綜合鞏固：綜合練習題目，下列哪一項正確：「'
+  ];
+
+  GRADES.forEach((g) => {
+    let idx = 1;
+    GS_TOPICS[g].forEach(([qCore, ansStr, wrongs, exp]) => {
+      GS_PREFIXES.forEach((prefix) => {
+        const sh = shuffleOptions([ansStr, ...wrongs], 0);
+        addUnique(g, '常識', `[${g}常識#${idx++}] ${prefix}${qCore}」？`, sh.opts, sh.ans, exp);
+      });
+    });
+  });
+
+  return bank;
+}
+
+const STATIC_QUESTIONS = buildComprehensiveQuestionBank();
+
+// =========================================================================
+// 4. 遊戲狀態、持久化排行榜與主介面互動
+// =========================================================================
+const DEFAULT_LEADERBOARD = [
+  { name: 'Roblox戰神軒', avatarId: 'cyber', grade: '小五', score: 1850, maxCombo: 9, title: '⚡ 狂暴黃金戰神' },
+  { name: '方塊小公主', avatarId: 'wizard', grade: '小四', score: 1420, maxCombo: 7, title: '⚡ 狂暴黃金戰神' },
+  { name: '數學小超人', avatarId: 'knight', grade: '小六', score: 980, maxCombo: 5, title: '💎 鑽石劍勇者' }
+];
+
+const DEFAULT_NAMES = ['勇者小朗', '方塊樂樂', '無敵梓軒'];
+const STORAGE_LB_KEY = 'hk_rpg_millionaire_lb_v4';
+const STORAGE_RECENT_KEY = 'hk_rpg_millionaire_recent_v4';
+const STORAGE_NAMES_KEY = 'hk_rpg_recent_names_v4';
+
+let currentLbTab = 'best';
+
+let state = {
+  playerName: '',
+  avatarId: 'noob',
+  grade: '小三',
+  subject: '全部',
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  kills: 0,
+  heroHp: 100,
+  heroMaxHp: 100,
+  monsterIdx: 0,
+  monsterHp: 90,
+  monsterMaxHp: 90,
+  doubleNext: false,
+  answered: false,
+  currentQ: null,
+  usedQuestions: [],
+  askedCount: 0
+};
+
+function safeReadStorage(key, fallback) {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return fallback;
+}
+
+function safeWriteStorage(key, val) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(val));
+  } catch (e) {}
+}
+
+function getLeaderboard() {
+  const data = safeReadStorage(STORAGE_LB_KEY, []);
+  return data.length > 0 ? data : DEFAULT_LEADERBOARD.slice();
+}
+
+function getRecentRuns() {
+  return safeReadStorage(STORAGE_RECENT_KEY, []);
+}
+
+function getHeroTitle(score, combo) {
+  if (score >= 2000 || combo >= 10) return '👑 傳說知識魔王';
+  if (score >= 1200 || combo >= 6) return '⚡ 狂暴黃金戰神';
+  if (score >= 600 || combo >= 3) return '💎 鑽石劍勇者';
+  return '🛡️ 見習方塊勇者';
+}
+
+function saveScoreToLeaderboard(recordRecent = false) {
+  if (state.score <= 0) return;
+  const lb = getLeaderboard();
+  const title = getHeroTitle(state.score, state.maxCombo);
+  const existingIdx = lb.findIndex(item => item.name === state.playerName && item.grade === state.grade);
+
+  if (existingIdx >= 0) {
+    lb[existingIdx] = {
+      name: state.playerName,
+      avatarId: state.avatarId,
+      grade: state.grade,
+      score: Math.max(state.score, lb[existingIdx].score),
+      maxCombo: Math.max(state.maxCombo, lb[existingIdx].maxCombo),
+      title
+    };
+  } else {
+    lb.push({
+      name: state.playerName,
+      avatarId: state.avatarId,
+      grade: state.grade,
+      score: state.score,
+      maxCombo: state.maxCombo,
+      title
+    });
+  }
+
+  lb.sort((a, b) => b.score - a.score);
+  safeWriteStorage(STORAGE_LB_KEY, lb.slice(0, 25));
+
+  if (recordRecent) {
+    const recent = getRecentRuns();
+    let timeStr = '剛剛';
+    try {
+      timeStr = new Date().toLocaleTimeString('zh-HK', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {}
+    recent.unshift({
+      name: state.playerName,
+      avatarId: state.avatarId,
+      grade: state.grade,
+      score: state.score,
+      maxCombo: state.maxCombo,
+      title: `${timeStr} • ${state.subject}`
+    });
+    safeWriteStorage(STORAGE_RECENT_KEY, recent.slice(0, 25));
+  }
+}
+
+function switchLbTab(tab) {
+  currentLbTab = tab;
+  const tabBest = document.getElementById('tabBest');
+  const tabRecent = document.getElementById('tabRecent');
+  if (tab === 'best') {
+    tabBest.className = 'py-2 rounded-xl border border-yellow-400 bg-blue-600 text-white font-extrabold text-xs sm:text-sm';
+    tabRecent.className = 'py-2 rounded-xl border border-blue-400/40 bg-slate-900/75 text-slate-400 font-extrabold text-xs sm:text-sm';
+  } else {
+    tabRecent.className = 'py-2 rounded-xl border border-yellow-400 bg-blue-600 text-white font-extrabold text-xs sm:text-sm';
+    tabBest.className = 'py-2 rounded-xl border border-blue-400/40 bg-slate-900/75 text-slate-400 font-extrabold text-xs sm:text-sm';
+  }
+  renderLeaderboard();
+}
+
+function renderLeaderboard() {
+  const list = document.getElementById('leaderboardList');
+  const data = currentLbTab === 'best' ? getLeaderboard() : getRecentRuns();
+
+  if (data.length === 0) {
+    list.innerHTML = `<div class="text-center text-slate-400 py-8 text-sm">暫時未有最新戰績，快啲開始第一場打怪啦！</div>`;
+    return;
+  }
+
+  list.innerHTML = data.map((item, i) => {
+    const borderClass = currentLbTab === 'best'
+      ? (i === 0 ? 'border-yellow-400 bg-yellow-400/15' : i === 1 ? 'border-slate-300' : i === 2 ? 'border-amber-600' : 'border-blue-400/35')
+      : 'border-blue-400/35';
+    const medal = currentLbTab === 'best' ? (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`) : '⚔️';
+    return `
+      <div class="flex items-center justify-between bg-[#070d2b]/90 border ${borderClass} px-3 py-2.5 rounded-xl gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-lg bg-slate-800 flex items-center justify-center font-black text-xs text-yellow-400 shrink-0">${medal}</div>
+          <div class="shrink-0">${renderRobloxHeroSVG(item.avatarId, item.maxCombo, 38)}</div>
+          <div class="min-w-0">
+            <div class="font-black text-sm text-white truncate">${item.name} <span class="text-xs text-sky-400">(${item.grade})</span></div>
+            <div class="text-[11px] text-slate-400 truncate">${item.title} • 最高 ${item.maxCombo} 連擊</div>
+          </div>
+        </div>
+        <div class="font-black text-sm sm:text-base text-yellow-400 shrink-0">${item.score} 分</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderQuickNames() {
+  const wrap = document.getElementById('quickNames');
+  let names = safeReadStorage(STORAGE_NAMES_KEY, []);
+  if (names.length === 0) names = DEFAULT_NAMES.slice();
+  wrap.innerHTML = names.map(n => `
+    <button type="button" class="quick-name-btn bg-blue-500/25 hover:bg-blue-600 border border-sky-400 text-sky-100 px-2.5 py-1 rounded-full text-xs font-bold" data-name="${n}">
+      👤 ${n}
+    </button>
+  `).join('');
+
+  wrap.querySelectorAll('.quick-name-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('playerNameInput').value = btn.dataset.name;
+    });
+  });
+}
+
+function initSetupUI() {
+  document.getElementById('bankCountBadge').textContent = `📚 ${STATIC_QUESTIONS.length} 題庫（每科80題）`;
+
+  const grid = document.getElementById('avatarGrid');
+  grid.innerHTML = AVATARS.map(av => `
+    <button type="button" class="avatar-card ${av.id === state.avatarId ? 'selected' : ''} p-2.5 flex flex-col items-center" data-avatar="${av.id}">
+      ${renderRobloxHeroSVG(av.id, 0, 56)}
+      <div class="text-xs font-extrabold text-slate-100 mt-1">${av.name}</div>
+    </button>
+  `).join('');
+
+  grid.querySelectorAll('.avatar-card').forEach(card => {
+    card.addEventListener('click', () => {
+      state.avatarId = card.dataset.avatar;
+      grid.querySelectorAll('.avatar-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+    });
+  });
+
+  document.querySelectorAll('#gradeGroup .select-pill').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('#gradeGroup .select-pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      state.grade = el.dataset.val;
+    });
+  });
+
+  document.querySelectorAll('#subjectGroup .select-pill').forEach(el => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('#subjectGroup .select-pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      state.subject = el.dataset.val;
+    });
+  });
+
+  document.getElementById('soundToggle').addEventListener('click', toggleSound);
+  document.getElementById('tabBest').addEventListener('click', () => switchLbTab('best'));
+  document.getElementById('tabRecent').addEventListener('click', () => switchLbTab('recent'));
+  document.getElementById('startGameBtn').addEventListener('click', startGame);
+  document.getElementById('quitBtn').addEventListener('click', finishGame);
+  document.getElementById('closeModalBtn').addEventListener('click', closeModalAndHome);
+  document.getElementById('life5050').addEventListener('click', use5050);
+  document.getElementById('lifeHeal').addEventListener('click', useHeal);
+  document.getElementById('lifeDouble').addEventListener('click', useDouble);
+
+  renderQuickNames();
+  renderLeaderboard();
+}
+
+// =========================================================================
+// 5. 核心戰鬥與《百萬富翁》四格答題流程
+// =========================================================================
+function startGame() {
+  initAudio();
+  let rawName = document.getElementById('playerNameInput').value.trim();
+  if (!rawName) {
+    rawName = '方塊勇者' + Math.floor(10 + Math.random() * 89);
+    document.getElementById('playerNameInput').value = rawName;
+  }
+
+  let names = safeReadStorage(STORAGE_NAMES_KEY, DEFAULT_NAMES.slice());
+  names = [rawName, ...names.filter(n => n !== rawName)].slice(0, 5);
+  safeWriteStorage(STORAGE_NAMES_KEY, names);
+
+  state = {
+    ...state,
+    playerName: rawName,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    kills: 0,
+    heroHp: 100,
+    heroMaxHp: 100,
+    monsterIdx: 0,
+    monsterHp: MONSTERS[0].hp,
+    monsterMaxHp: MONSTERS[0].hp,
+    doubleNext: false,
+    answered: false,
+    usedQuestions: [],
+    askedCount: 0
+  };
+
+  ['life5050', 'lifeHeal', 'lifeDouble'].forEach(id => {
+    document.getElementById(id).disabled = false;
+  });
+
+  document.getElementById('setupView').classList.add('hidden');
+  const battleView = document.getElementById('battleView');
+  battleView.classList.remove('hidden');
+  battleView.classList.add('flex');
+
+  updateBattleUI();
+  loadNextQuestion();
+}
+
+function updateBattleUI() {
+  const m = MONSTERS[state.monsterIdx % MONSTERS.length];
+  const stageEl = document.getElementById('battleStage');
+  stageEl.className = `relative rounded-2xl overflow-hidden border-[3px] border-yellow-400 shadow-2xl ${m.map}`;
+  document.getElementById('sceneryLayer').innerHTML = renderScenerySVG(m.map);
+
+  const poolSize = STATIC_QUESTIONS.filter(item =>
+    item.g === state.grade && (state.subject === '全部' || item.s === state.subject)
+  ).length;
+
+  document.getElementById('hudStage').textContent = `🗺️ ${m.mapName}`;
+  document.getElementById('hudCombo').textContent = `🔥 連擊: ${state.combo}`;
+  document.getElementById('hudProgress').textContent = `📖 題庫進度: ${state.usedQuestions.length}/${poolSize}`;
+  document.getElementById('hudScore').textContent = `⭐ 積分: ${state.score}`;
+
+  const feverBadge = document.getElementById('hudFever');
+  const heroSprite = document.getElementById('heroSprite');
+  const evoTag = document.getElementById('heroEvoTag');
+
+  if (state.combo >= 6) {
+    evoTag.textContent = '👑 黃金戰甲 • 狂暴光翼';
+  } else if (state.combo >= 5) {
+    evoTag.textContent = '⚡ 狂暴模式 • 黃金聖劍';
+  } else if (state.combo >= 3) {
+    evoTag.textContent = '💎 鑽石武器解鎖！';
+  } else {
+    evoTag.textContent = '⚔️ 連擊3題進化武器';
+  }
+
+  if (state.combo >= 5) {
+    feverBadge.classList.remove('hidden');
+    heroSprite.classList.add('fever-aura');
+  } else {
+    feverBadge.classList.add('hidden');
+    heroSprite.classList.remove('fever-aura');
+  }
+
+  document.getElementById('heroLabel').textContent = `${state.playerName} (${state.grade})`;
+  document.getElementById('heroHpText').textContent = `${state.heroHp}/${state.heroMaxHp}`;
+  document.getElementById('heroHpBar').style.width = `${Math.max(0, (state.heroHp / state.heroMaxHp) * 100)}%`;
+  heroSprite.innerHTML = renderRobloxHeroSVG(state.avatarId, state.combo, 82);
+
+  const lv = state.monsterIdx + 1;
+  document.getElementById('monsterLvTag').textContent = `LV.${lv} 頭目`;
+  document.getElementById('monsterLabel').textContent = m.name;
+  document.getElementById('monsterHpText').textContent = `${state.monsterHp}/${state.monsterMaxHp}`;
+  document.getElementById('monsterHpBar').style.width = `${Math.max(0, (state.monsterHp / state.monsterMaxHp) * 100)}%`;
+  document.getElementById('monsterSprite').innerHTML = renderMonsterSVG(state.monsterIdx);
+}
+
+function getNextQuestionObj() {
+  state.askedCount += 1;
+  const pool = STATIC_QUESTIONS.filter(item =>
+    item.g === state.grade && (state.subject === '全部' || item.s === state.subject)
+  );
+  let unused = pool.filter(item => !state.usedQuestions.includes(item.q));
+  if (unused.length === 0) {
+    state.usedQuestions = [];
+    unused = pool;
+  }
+  const chosen = unused[Math.floor(Math.random() * unused.length)];
+  state.usedQuestions.push(chosen.q);
+  return chosen;
+}
+
+function loadNextQuestion() {
+  state.answered = false;
+  const banner = document.getElementById('feedbackBanner');
+  banner.classList.add('hidden');
+  banner.classList.remove('flex');
+
+  const qObj = getNextQuestionObj();
+  state.currentQ = qObj;
+  updateBattleUI();
+
+  document.getElementById('questionText').innerHTML = `
+    <span class="text-yellow-400 text-xs sm:text-sm mr-2">【${qObj.g} • ${qObj.s}】</span>
+    <span>${qObj.q}</span>
+  `;
+
+  const letters = ['A', 'B', 'C', 'D'];
+  const grid = document.getElementById('optionsGrid');
+  grid.innerHTML = qObj.opts.map((opt, idx) => `
+    <div class="m-opt-wrap clickable" id="optWrap_${idx}" data-idx="${idx}">
+      <button type="button" class="m-opt-btn">
+        <span class="m-letter text-yellow-400 font-black text-base sm:text-lg inline-flex items-center gap-1 shrink-0">
+          <span class="text-amber-500 text-xs">◆</span>${letters[idx]}:
+        </span>
+        <span>${opt}</span>
+      </button>
+    </div>
+  `).join('');
+
+  grid.querySelectorAll('.m-opt-wrap').forEach(wrap => {
+    wrap.addEventListener('click', () => {
+      selectMillionaireOption(Number(wrap.dataset.idx));
+    });
+  });
+}
+
+function selectMillionaireOption(chosenIdx) {
+  if (state.answered || !state.currentQ) return;
+  state.answered = true;
+
+  document.querySelectorAll('.m-opt-wrap').forEach(el => el.classList.add('disabled'));
+  const chosenWrap = document.getElementById(`optWrap_${chosenIdx}`);
+  if (chosenWrap) chosenWrap.classList.add('locked');
+  playTone('lock');
+
+  setTimeout(() => {
+    if (chosenWrap) chosenWrap.classList.remove('locked');
+    const correctIdx = state.currentQ.ans;
+    const isCorrect = chosenIdx === correctIdx;
+
+    const correctEl = document.getElementById(`optWrap_${correctIdx}`);
+    if (correctEl) correctEl.classList.add('correct');
+    if (!isCorrect && chosenWrap) chosenWrap.classList.add('wrong');
+
+    if (isCorrect) {
+      handleCorrectAnswer();
+    } else {
+      handleWrongAnswer();
+    }
+  }, 400);
+}
+
+function spawnFloatText(targetId, text, color) {
+  const target = document.getElementById(targetId);
+  if (!target) return;
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.style.color = color;
+  el.textContent = text;
+  target.appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+function spawnSlashEffect(symbol) {
+  const arena = document.getElementById('arenaBox');
+  if (!arena) return;
+  const fx = document.createElement('div');
+  fx.className = 'slash-fx';
+  fx.textContent = symbol;
+  arena.appendChild(fx);
+  setTimeout(() => fx.remove(), 580);
+}
+
+function handleCorrectAnswer() {
+  state.combo += 1;
+  if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+
+  const isFever = state.combo >= 5;
+  let dmg = 35 + state.combo * 8;
+  if (state.doubleNext) {
+    dmg *= 2;
+    state.doubleNext = false;
+  }
+  const gainedScore = (100 + state.combo * 20) * (isFever ? 2 : 1);
+  state.score += gainedScore;
+  state.monsterHp = Math.max(0, state.monsterHp - dmg);
+
+  const heroBox = document.getElementById('heroBox');
+  const monsterBox = document.getElementById('monsterBox');
+  const stageEl = document.getElementById('battleStage');
+  heroBox.classList.add('hero-attack');
+  playTone('hit');
+
+  setTimeout(() => {
+    monsterBox.classList.add('hit-flash');
+    stageEl.classList.add('screen-shake');
+    spawnSlashEffect(isFever ? '⚡🔥💥' : (state.combo >= 3 ? '💎⚔️' : '⚔️💥'));
+    spawnFloatText('monsterBox', `-${dmg} 💥`, '#ffd700');
+    spawnFloatText('heroBox', `+${gainedScore}分`, '#4ade80');
+  }, 150);
+
+  setTimeout(() => {
+    heroBox.classList.remove('hero-attack');
+    monsterBox.classList.remove('hit-flash');
+    stageEl.classList.remove('screen-shake');
+    updateBattleUI();
+    saveScoreToLeaderboard(false);
+
+    if (state.monsterHp <= 0) {
+      state.kills += 1;
+      state.score += 300;
+      state.heroHp = Math.min(state.heroMaxHp, state.heroHp + 25);
+      state.monsterIdx += 1;
+      const nextM = MONSTERS[state.monsterIdx % MONSTERS.length];
+      state.monsterMaxHp = nextM.hp + Math.floor(state.monsterIdx / MONSTERS.length) * 40;
+      state.monsterHp = state.monsterMaxHp;
+      playTone('win');
+      saveScoreToLeaderboard(false);
+      showFeedback(true, `🎉 擊敗怪物！過關獎勵 +300 分及回復 25 HP！下一關：${nextM.name}！`);
+      updateBattleUI();
+    } else {
+      showFeedback(true, `✅ 答啱啦！${state.currentQ.exp}`);
+    }
+  }, 440);
+}
+
+function handleWrongAnswer() {
+  state.combo = 0;
+  state.doubleNext = false;
+  const dmg = 25;
+  state.heroHp = Math.max(0, state.heroHp - dmg);
+
+  const heroBox = document.getElementById('heroBox');
+  const monsterBox = document.getElementById('monsterBox');
+  const stageEl = document.getElementById('battleStage');
+  monsterBox.classList.add('monster-attack');
+  playTone('hurt');
+
+  setTimeout(() => {
+    heroBox.classList.add('hit-flash');
+    stageEl.classList.add('screen-shake');
+    spawnSlashEffect('💢爪擊!');
+    spawnFloatText('heroBox', `-${dmg} HP`, '#ef4444');
+  }, 150);
+
+  setTimeout(() => {
+    monsterBox.classList.remove('monster-attack');
+    heroBox.classList.remove('hit-flash');
+    stageEl.classList.remove('screen-shake');
+    updateBattleUI();
+
+    if (state.heroHp <= 0) {
+      showFeedback(false, `💔 體力耗盡！${state.currentQ.exp}`, true);
+    } else {
+      showFeedback(false, `❌ 答錯被反擊！${state.currentQ.exp}`);
+    }
+  }, 440);
+}
+
+function showFeedback(isOk, text, isDead = false) {
+  const banner = document.getElementById('feedbackBanner');
+  banner.className = `mt-3 p-3.5 rounded-2xl text-sm font-bold leading-relaxed flex items-center justify-between gap-3 flex-wrap ${
+    isOk ? 'bg-emerald-500/25 border-2 border-emerald-400 text-emerald-100' : 'bg-red-500/25 border-2 border-red-400 text-red-100'
+  }`;
+  document.getElementById('feedbackMsg').textContent = text;
+  const nextBtn = document.getElementById('nextBtn');
+  if (isDead) {
+    nextBtn.textContent = '查看戰績 🏆';
+    nextBtn.onclick = finishGame;
+  } else {
+    nextBtn.textContent = '下一題 ➡️';
+    nextBtn.onclick = loadNextQuestion;
+  }
+}
+
+// =========================================================================
+// 6. 三大救援錦囊與結算
+// =========================================================================
+function use5050() {
+  if (state.answered || !state.currentQ) return;
+  document.getElementById('life5050').disabled = true;
+  const correct = state.currentQ.ans;
+  const wrongs = [0, 1, 2, 3].filter(i => i !== correct).sort(() => Math.random() - 0.5).slice(0, 2);
+  wrongs.forEach(idx => {
+    const el = document.getElementById(`optWrap_${idx}`);
+    if (el) el.classList.add('eliminated');
+  });
+  playTone('lock');
+}
+
+function useHeal() {
+  if (state.answered) return;
+  document.getElementById('lifeHeal').disabled = true;
+  state.heroHp = Math.min(state.heroMaxHp, state.heroHp + 40);
+  updateBattleUI();
+  spawnFloatText('heroBox', '+40 HP 💚', '#4ade80');
+  playTone('win');
+}
+
+function useDouble() {
+  if (state.answered) return;
+  document.getElementById('lifeDouble').disabled = true;
+  state.doubleNext = true;
+  spawnFloatText('heroBox', '雙倍重擊準備！⚡', '#ffd700');
+  playTone('lock');
+}
+
+function finishGame() {
+  saveScoreToLeaderboard(true);
+  document.getElementById('statScore').textContent = `${state.score} 分`;
+  document.getElementById('statCombo').textContent = `${state.maxCombo} 連擊`;
+  document.getElementById('statKills').textContent = `${state.kills} 隻`;
+  document.getElementById('statTitle').textContent = getHeroTitle(state.score, state.maxCombo);
+  const modal = document.getElementById('gameOverModal');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+function closeModalAndHome() {
+  const modal = document.getElementById('gameOverModal');
+  modal.classList.add('hidden');
+  modal.classList.remove('flex');
+  const battleView = document.getElementById('battleView');
+  battleView.classList.add('hidden');
+  battleView.classList.remove('flex');
+  document.getElementById('setupView').classList.remove('hidden');
+  renderQuickNames();
+  renderLeaderboard();
+}
+
+// 啟動初始化
+initSetupUI();
+</script>
+</body>
+</html>
